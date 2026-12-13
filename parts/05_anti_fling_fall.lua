@@ -13,7 +13,11 @@ task.spawn(function()
 	-- give the velocity back before the wallwalk reads it (it runs later, at Input + 1)
 	RunService:BindToRenderStep("AntiFallRestore", Enum.RenderPriority.First.Value, function()
 		if saved and savedHrp.Parent then
-			savedHrp.AssemblyLinearVelocity = saved
+			local character = Player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if not (humanoid and (humanoid.Sit or humanoid.SeatPart)) then
+				savedHrp.AssemblyLinearVelocity = saved
+			end
 		end
 		saved = nil
 	end)
@@ -34,7 +38,12 @@ task.spawn(function()
 		-- anti-fall: zero velocity only after every other Heartbeat script has run
 		task.defer(function()
 			local char = Player.Character
+			local hum = char and char:FindFirstChildOfClass("Humanoid")
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
+			if hum and (hum.Sit or hum.SeatPart) then
+				saved, savedHrp = nil, nil
+				return
+			end
 			if hrp and not saved and _G.SpiderCfg.antifall then
 				saved, savedHrp = hrp.AssemblyLinearVelocity, hrp
 				hrp.AssemblyLinearVelocity = Vector3.zero
