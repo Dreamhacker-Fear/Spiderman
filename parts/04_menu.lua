@@ -23,15 +23,15 @@ do
 	title.TextXAlignment = Enum.TextXAlignment.Left
 	local close = text("TextButton", bar, "X", UDim2.fromOffset(20, 22), UDim2.new(1, -20, 0, 0))
 	-- ===== tabs: move / look / sense =====
-	local TABS = { "move", "look", "sense" }
-	local TAB_H = { move = 274, look = 200, sense = 80 } -- content height of each tab (below the tab row)
+	local TABS = { "move", "look", "sense", "extra" }
+	local TAB_H = { move = 274, look = 200, sense = 80, extra = 220 } -- content height of each tab (below the tab row)
 	local ON_COL, TAB_OFF, TAB_ON = Color3.fromRGB(120, 230, 130), Color3.fromRGB(22, 22, 26), Color3.fromRGB(40, 40, 46)
 	local tabRow = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 22), BackgroundTransparency = 1 })
 	local tabFrames, tabBtns = {}, {}
 	for i, name in ipairs(TABS) do
 		tabFrames[name] = new("Frame", panel, { Size = UDim2.new(1, 0, 0, TAB_H[name]), Position = UDim2.fromOffset(0, 50),
 			BackgroundTransparency = 1, Visible = false })
-		tabBtns[name] = new("TextButton", tabRow, { Size = UDim2.new(1 / 3, -3, 1, -4), Position = UDim2.new((i - 1) / 3, 2, 0, 2),
+		tabBtns[name] = new("TextButton", tabRow, { Size = UDim2.new(1 / 4, -3, 1, -4), Position = UDim2.new((i - 1) / 4, 2, 0, 2),
 			Text = name, Font = Enum.Font.Code, TextSize = 14, TextColor3 = grey, BackgroundColor3 = TAB_OFF, AutoButtonColor = false })
 	end
 	local function row(parent, y, h)
@@ -84,6 +84,17 @@ do
 	local themeBtn = row(lk, 112, 26)
 	local cinematicBtn = row(lk, 140, 26)
 	local shakeBtn = row(lk, 168, 26)
+
+	-- tab: extra features
+	local ex = tabFrames.extra
+	local cornerBtn = row(ex, 0)
+	local recoveryBtn = row(ex, 28)
+	local impactBtn = row(ex, 56)
+	local webLineBtn = row(ex, 84)
+	local wallIdleBtn = row(ex, 112)
+	local ceilingIdleBtn = row(ex, 140)
+	local hudBtn = row(ex, 168)
+	local blendBtn = row(ex, 196)
 
 	-- tab: sense (spidersense ESP)
 	local sn = tabFrames.sense
@@ -148,6 +159,11 @@ do
 		cinematicBtn.TextColor3 = cfg.cinematic and Color3.fromRGB(120, 230, 130) or grey
 		shakeBtn.Text = "cinematic shake: " .. (cfg.cinematicShake ~= false and "on" or "off")
 		shakeBtn.TextColor3 = cfg.cinematicShake ~= false and Color3.fromRGB(120, 230, 130) or grey
+		local function setRow(btn, label, key) btn.Text = label .. ": " .. (cfg[key] ~= false and "on" or "off"); btn.TextColor3 = cfg[key] ~= false and Color3.fromRGB(120, 230, 130) or grey end
+		setRow(cornerBtn, "corner swing", "cornerSwing"); setRow(recoveryBtn, "dive recovery", "diveRecovery")
+		setRow(impactBtn, "web surface impacts", "webImpact"); setRow(webLineBtn, "animated web lines", "animatedWebLines")
+		setRow(wallIdleBtn, "wall idle", "wallIdle"); setRow(ceilingIdleBtn, "ceiling idle", "ceilingIdle")
+		setRow(hudBtn, "spider-man HUD", "spiderHud"); setRow(blendBtn, "animation blending", "animBlend")
 		pcall(function() writefile("spiderman_cfg.json", game:GetService("HttpService"):JSONEncode(cfg)) end)
 	end
 	local function lift(step)
@@ -293,6 +309,15 @@ do
 	themeBtn.Activated:Connect(function() cfg.theme = not cfg.theme; _G.SpiderTheme(cfg.theme); draw() end)
 	cinematicBtn.Activated:Connect(function() cfg.cinematic = not cfg.cinematic; if _G.SpiderCinematicSet then _G.SpiderCinematicSet(cfg.cinematic) end; draw() end)
 	shakeBtn.Activated:Connect(function() cfg.cinematicShake = not (cfg.cinematicShake ~= false); if _G.SpiderCinematicShakeSet then _G.SpiderCinematicShakeSet(cfg.cinematicShake) end; draw() end)
+	local function toggleExtra(key) cfg[key] = not (cfg[key] ~= false); draw() end
+	cornerBtn.Activated:Connect(function() toggleExtra("cornerSwing") end)
+	recoveryBtn.Activated:Connect(function() toggleExtra("diveRecovery") end)
+	impactBtn.Activated:Connect(function() toggleExtra("webImpact") end)
+	webLineBtn.Activated:Connect(function() toggleExtra("animatedWebLines") end)
+	wallIdleBtn.Activated:Connect(function() toggleExtra("wallIdle") end)
+	ceilingIdleBtn.Activated:Connect(function() toggleExtra("ceilingIdle") end)
+	hudBtn.Activated:Connect(function() toggleExtra("spiderHud"); if _G.SpiderHudSet then _G.SpiderHudSet(cfg.spiderHud) end end)
+	blendBtn.Activated:Connect(function() toggleExtra("animBlend") end)
 	airBtn.Activated:Connect(function() cfg.airswing = not cfg.airswing draw() end)
 	zipBtn.Activated:Connect(function() cfg.doubleTapZip = not cfg.doubleTapZip draw() end)
 	swingBtn.Activated:Connect(function() cfg.webSwing = not cfg.webSwing draw() end)
