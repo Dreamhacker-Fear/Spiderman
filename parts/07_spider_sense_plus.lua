@@ -166,6 +166,7 @@ task.spawn(function()
 	end
 
 	-- Smart auto-dodge: only reacts to fast, approaching threats while Spider-Sense is enabled.
+	local buzz
 	local lastDodge, dodgeBusy = 0, false
 	local DODGE_COOLDOWN, DODGE_RANGE = 1.15, 17
 	local function smartDodge(me, threatPos, threatVel, kind)
@@ -266,7 +267,7 @@ task.spawn(function()
 		end
 	end
 	local lastBuzz = 0
-	local function buzz(power, msg)
+	buzz = function(power, msg)
 		if tick() - lastBuzz < 2.5 then return end
 		lastBuzz = tick()
 		pcall(function() -- roblox only exposes controller rumble; a phone may ignore this
