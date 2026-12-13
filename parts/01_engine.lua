@@ -6,10 +6,10 @@ do -- running it twice would stack two copies
 end
 -- ===== SETTINGS (the SM button changes these) =====
 _G.SpiderCfg = { speed = 140, turn = 110, sink = 9, charge = 1.2, hold = 0.35, idle = 3,
-	height = 0.4, reach = 1000, fx = {}, fp = false, fpBody = "arms", endless = false, jumpLine = true, vfx = true, flip = true, zoom = true, antifall = true, antifling = true, dive = true, sense = false, airswing = false, doubleTapZip = true, webSwing = true, diveBtn = true, sprintBtn = true, sprintSpeed = 34, theme = true, autoTricks = true, cinematic = false, cinematicShake = true }
+	height = 0.4, reach = 1000, fx = {}, fp = false, fpBody = "arms", endless = false, jumpLine = true, vfx = true, flip = true, zoom = true, antifall = true, antifling = true, dive = true, sense = false, airswing = false, doubleTapZip = true, webSwing = true, diveBtn = true, sprintBtn = true, sprintSpeed = 34, theme = true, autoTricks = true, cinematic = false, cinematicShake = true, cornerSwing = true, diveRecovery = true, webImpact = true, animatedWebLines = true, wallIdle = true, ceilingIdle = true, spiderHud = false, animBlend = true }
 pcall(function()
 	for k, v in pairs(game:GetService("HttpService"):JSONDecode(readfile("spiderman_cfg.json"))) do
-		if (k == "height" or k == "reach" or k == "fp" or k == "fpBody" or k == "endless" or k == "jumpLine" or k == "vfx" or k == "airswing" or k == "doubleTapZip" or k == "webSwing" or k == "sense" or k == "dive" or k == "diveBtn" or k == "sprintBtn" or k == "sprintSpeed" or k == "theme" or k == "autoTricks" or k == "cinematic" or k == "cinematicShake") and type(v) == type(_G.SpiderCfg[k]) then _G.SpiderCfg[k] = v end
+		if (k == "height" or k == "reach" or k == "fp" or k == "fpBody" or k == "endless" or k == "jumpLine" or k == "vfx" or k == "airswing" or k == "doubleTapZip" or k == "webSwing" or k == "sense" or k == "dive" or k == "diveBtn" or k == "sprintBtn" or k == "sprintSpeed" or k == "theme" or k == "autoTricks" or k == "cinematic" or k == "cinematicShake" or k == "cornerSwing" or k == "diveRecovery" or k == "webImpact" or k == "animatedWebLines" or k == "wallIdle" or k == "ceilingIdle" or k == "spiderHud" or k == "animBlend") and type(v) == type(_G.SpiderCfg[k]) then _G.SpiderCfg[k] = v end
 		if k == "fx" and type(v) == "table" then
 			for fk, fv in pairs(v) do if type(fv) == "boolean" then _G.SpiderCfg.fx[fk] = fv end end
 		end
