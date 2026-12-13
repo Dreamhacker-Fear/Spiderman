@@ -165,6 +165,106 @@ task.spawn(function()
 		end)
 	end
 
+	-- Smart auto-dodge: only reacts to fast, approaching threats while Spider-Sense is enabled.
+	local lastDodge, dodgeBusy = 0, false
+	local DODGE_COOLDOWN, DODGE_RANGE = 1.15, 17
+	local function smartDodge(me, threatPos, threatVel, kind)
+		if dodgeBusy or tick() - lastDodge < DODGE_COOLDOWN then return end
+		local ch = LP.Character
+		local hum = ch and ch:FindFirstChildOfClass("Humanoid")
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not hum or not root or hum.Health <= 0 or hum.Sit then return end
+		local offset = threatPos - root.Position
+		local distance = offset.Magnitude
+		if distance > DODGE_RANGE or distance < 0.1 then return end
+		local toward = offset.Unit
+		local closing = threatVel and threatVel:Dot(-toward) or 0
+		if closing < 7 then return end
+
+		-- Classify by attack height and approach angle; avoid interrupting an active swing/zip.
+		local horizontal = Vector3.new(toward.X, 0, toward.Z)
+		local forward = Vector3.new(root.CFrame.LookVector.X, 0, root.CFrame.LookVector.Z)
+		if horizontal.Magnitude > 0.05 and forward.Magnitude > 0.05 and horizontal.Unit:Dot(forward.Unit) < -0.25 then return end
+		local move, label
+		local relativeY = threatPos.Y - (root.Position.Y + 1.5)
+		local side = Vector3.new(-toward.Z, 0, toward.X)
+		if side.Magnitude < 0.05 then side = root.CFrame.RightVector end
+		side = side.Unit
+		local lowAttack = relativeY < -1.2
+		local highAttack = relativeY > 2.8
+		if highAttack then
+			move, label = "duck", "DUCK"
+		elseif lowAttack then
+			move, label = "highjump", "HIGH JUMP"
+		elseif kind == "player" and distance < 11 then
+			move, label = "backflip", "BACKFLIP"
+		elseif closing > 24 then
+			move, label = "sideflip", "SIDE FLIP"
+		else
+			move, label = "sidezip", "SIDE ZIP"
+		end
+
+		lastDodge, dodgeBusy = tick(), true
+		local velocity = root.AssemblyLinearVelocity
+		if move == "duck" then
+			local oldHip = hum.HipHeight
+			hum.HipHeight = math.max(0, oldHip - 1.1)
+			task.delay(0.42, function() if hum.Parent then hum.HipHeight = oldHip end end)
+		elseif move == "highjump" then
+			root.AssemblyLinearVelocity = Vector3.new(velocity.X, math.max(velocity.Y, 0) + 52, velocity.Z)
+			hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		elseif move == "sidezip" then
+			root.AssemblyLinearVelocity = velocity + side * 48 + (-toward) * 12
+		elseif move == "backflip" then
+			root.AssemblyLinearVelocity = velocity + (-toward) * 24 + Vector3.new(0, 34, 0)
+			root.AssemblyAngularVelocity = root.CFrame.RightVector * 8
+		elseif move == "sideflip" then
+			root.AssemblyLinearVelocity = velocity + side * 30 + Vector3.new(0, 28, 0)
+			root.AssemblyAngularVelocity = root.CFrame.LookVector * 8
+		end
+		buzz(0.9, "SPIDER-SENSE  ·  " .. label)
+		task.delay(0.38, function() dodgeBusy = false end)
+	end
+
+	local function scanIncoming(me)
+		local ch = LP.Character
+		local root = ch and ch:FindFirstChild("HumanoidRootPart")
+		if not root then return end
+		-- First check other players: only a close, fast approach in the player's forward arc counts.
+		for _, p in ipairs(Players:GetPlayers()) do
+			local other = p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			local otherHum = p ~= LP and p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+			if other and otherHum and otherHum.Health > 0 then
+				local delta = root.Position - other.Position
+				local d = delta.Magnitude
+				local towardMe = other.AssemblyLinearVelocity - root.AssemblyLinearVelocity
+				if d <= DODGE_RANGE and d > 0.1 and towardMe:Dot(delta.Unit) > 8 then
+					smartDodge(root, other.Position, towardMe, "player")
+					return
+				end
+			end
+		end
+		-- Then inspect nearby moving parts with common projectile / hazard names.
+		local params = OverlapParams.new()
+		params.FilterType = Enum.RaycastFilterType.Exclude
+		params.FilterDescendantsInstances = { ch, world }
+		local ok, parts = pcall(function() return workspace:GetPartBoundsInRadius(root.Position, DODGE_RANGE, params) end)
+		if not ok then return end
+		local words = { "projectile", "bullet", "rocket", "missile", "fireball", "spike", "laser", "orb", "hazard", "damage" }
+		for _, part in ipairs(parts) do
+			if part:IsA("BasePart") and not part.Anchored then
+				local name = part.Name:lower()
+				local tagged = false
+				for _, word in ipairs(words) do if name:find(word, 1, true) then tagged = true break end end
+				if tagged then
+					local delta = root.Position - part.Position
+					local d = delta.Magnitude
+					local v = part.AssemblyLinearVelocity - root.AssemblyLinearVelocity
+					if d > 0.1 and v:Dot(delta.Unit) > 10 then smartDodge(root, part.Position, v, "projectile"); return end
+				end
+			end
+		end
+	end
 	local lastBuzz = 0
 	local function buzz(power, msg)
 		if tick() - lastBuzz < 2.5 then return end
@@ -213,6 +313,7 @@ task.spawn(function()
 		while task.wait(0.2) do
 			if sense then
 				local me = LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+				if me then scanIncoming(me) end
 				if me then
 					local count, closest, fresh = 0, SENSE_RANGE, false
 					for _, p in ipairs(Players:GetPlayers()) do
