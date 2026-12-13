@@ -24,7 +24,7 @@ do
 	local close = text("TextButton", bar, "X", UDim2.fromOffset(20, 22), UDim2.new(1, -20, 0, 0))
 	-- ===== tabs: move / look / sense =====
 	local TABS = { "move", "look", "sense" }
-	local TAB_H = { move = 274, look = 144, sense = 80 } -- content height of each tab (below the tab row)
+	local TAB_H = { move = 274, look = 200, sense = 80 } -- content height of each tab (below the tab row)
 	local ON_COL, TAB_OFF, TAB_ON = Color3.fromRGB(120, 230, 130), Color3.fromRGB(22, 22, 26), Color3.fromRGB(40, 40, 46)
 	local tabRow = new("Frame", panel, { Size = UDim2.new(1, 0, 0, 24), Position = UDim2.fromOffset(0, 22), BackgroundTransparency = 1 })
 	local tabFrames, tabBtns = {}, {}
@@ -82,6 +82,8 @@ do
 	local fxPanel
 	local fpBtn = row(lk, 84, 24)
 	local themeBtn = row(lk, 112, 26)
+	local cinematicBtn = row(lk, 140, 26)
+	local shakeBtn = row(lk, 168, 26)
 
 	-- tab: sense (spidersense ESP)
 	local sn = tabFrames.sense
@@ -142,6 +144,10 @@ do
 		fpBtn.TextColor3 = cfg.fp and Color3.fromRGB(120, 230, 130) or grey
 		themeBtn.Text = "spiderman theme: " .. (cfg.theme and "on" or "off")
 		themeBtn.TextColor3 = cfg.theme and Color3.fromRGB(120, 230, 130) or grey
+		cinematicBtn.Text = "cinematic mode: " .. (cfg.cinematic and "on" or "off")
+		cinematicBtn.TextColor3 = cfg.cinematic and Color3.fromRGB(120, 230, 130) or grey
+		shakeBtn.Text = "cinematic shake: " .. (cfg.cinematicShake ~= false and "on" or "off")
+		shakeBtn.TextColor3 = cfg.cinematicShake ~= false and Color3.fromRGB(120, 230, 130) or grey
 		pcall(function() writefile("spiderman_cfg.json", game:GetService("HttpService"):JSONEncode(cfg)) end)
 	end
 	local function lift(step)
@@ -285,6 +291,8 @@ do
 	fxBtn.Activated:Connect(openFx)
 	fpBtn.Activated:Connect(function() cfg.fp = not cfg.fp draw() end)
 	themeBtn.Activated:Connect(function() cfg.theme = not cfg.theme; _G.SpiderTheme(cfg.theme); draw() end)
+	cinematicBtn.Activated:Connect(function() cfg.cinematic = not cfg.cinematic; if _G.SpiderCinematicSet then _G.SpiderCinematicSet(cfg.cinematic) end; draw() end)
+	shakeBtn.Activated:Connect(function() cfg.cinematicShake = not (cfg.cinematicShake ~= false); if _G.SpiderCinematicShakeSet then _G.SpiderCinematicShakeSet(cfg.cinematicShake) end; draw() end)
 	airBtn.Activated:Connect(function() cfg.airswing = not cfg.airswing draw() end)
 	zipBtn.Activated:Connect(function() cfg.doubleTapZip = not cfg.doubleTapZip draw() end)
 	swingBtn.Activated:Connect(function() cfg.webSwing = not cfg.webSwing draw() end)
