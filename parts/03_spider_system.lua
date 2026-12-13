@@ -165,7 +165,7 @@
 
 	-- highest first: only ONE of these is ever playing
 	local POSE_ORDER = { "wallFlip", "swing", "preLand", "landIdle", "glide", "air", "jump",
-		"wallCharge", "charge", "perch", "wallIdle", "ceilingIdle" }
+		"wallCharge", "charge", "perch", "wallRun", "wallIdle", "ceilingIdle" }
 	function Spider.resolvePose()
 		local pick
 		for _, name in ipairs(POSE_ORDER) do
@@ -1336,6 +1336,7 @@
 			loadInto(animator, "charge", ANIM_IDS.charge, true, session)
 			loadInto(animator, "wallCharge", ANIM_IDS.wallCharge, true, session)
 			loadInto(animator, "wallIdle", ANIM_IDS.wallIdle, true, session)
+			loadInto(animator, "wallRun", ANIM_IDS.wallRun, true, session)
 			loadInto(animator, "preLand", ANIM_IDS.preLand, false, session)
 			loadInto(animator, "landIdle", ANIM_IDS.wallIdle, true, session)
 			loadInto(animator, "air", ANIM_IDS.air, true, session)
@@ -2942,6 +2943,24 @@
 				hum.WalkSpeed = Spider.baseWalk or 16
 				Spider.sprintApplied = false
 				_G.SpiderAnimCap = nil
+			end
+		end
+
+		-- wall run: use the controller's wall-walk contact/gravity, with sprint input.
+		-- This adds the dedicated loop and a small speed boost without fighting surface gravity.
+		do
+			local verticalWall = math.abs(c.GravityUp.Y) < 0.6
+			local moving = c.Controls:GetMoveVector().Magnitude > 0.12
+			local running = _G.SpiderCfg.wallRun ~= false and state == "none"
+				and c.StateTracker.State == "onRunning" and verticalWall
+				and moving and (Spider.sprintOn or Spider.sprintHeld)
+			Spider.wallRunning = running
+			if running then
+				Spider.wanted.wallRun = 1
+				local target = math.max(_G.SpiderCfg.sprintSpeed or 34, 40)
+				if c.Humanoid.WalkSpeed < target then c.Humanoid.WalkSpeed = target end
+			else
+				Spider.wanted.wallRun = nil
 			end
 		end
 
