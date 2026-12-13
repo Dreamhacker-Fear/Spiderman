@@ -3,7 +3,6 @@
 		charge      = 137914279665232, -- Leap: while charging (ground, wall, ceiling)
 		wallCharge  = 112354510576428, -- SPIDERMAN-POSE: charging on a wall or ceiling
 		wallIdle    = 132686105180268, -- custom wall idle
-		wallRun     = 117261825085868, -- wall run
 		preLand     = 119536270439692, -- SpiderMan-Stance: right before landing
 		air         = 112744595521101, -- in the air while the body is tilted
 		glide       = 123439549798563, -- Fly Me: gliding (hold jump in the air)
