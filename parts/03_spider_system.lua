@@ -3393,8 +3393,31 @@ local function startWalker()
 		pcall(function() embedded:GetCameras().TransitionRate = CFG.rotate end)
 		Spider.attach(hum)
 		nudgeWalk()
+		-- Let Roblox handle normal seats; the custom gravity controller must not
+		-- fight the SeatWeld / Humanoid.Seated state.
+		local seatConn
+		seatConn = hum.Seated:Connect(function(active)
+			if active then
+				if seatConn then seatConn:Disconnect(); seatConn = nil end
+				if Controller == result then
+					Spider.detach()
+					Controller = nil
+					pcall(function() result:Destroy() end)
+					local animateScript = char:FindFirstChild("Animate")
+					if animateScript and animateScript:IsA("LocalScript") then animateScript.Disabled = false end
+					setCamAndControls(false)
+				end
+			else
+				task.delay(0.25, function()
+					if LP.Character == char and hum.Parent and not hum.Sit and not hum.SeatPart and not Controller then
+						startWalker()
+					end
+				end)
+			end
+		end)
 		-- if the character dies the controller destroys itself; hand everything back
 		hum.Died:Connect(function()
+			if seatConn then seatConn:Disconnect(); seatConn = nil end
 			if Controller == result then
 				Spider.detach()
 				Controller = nil
