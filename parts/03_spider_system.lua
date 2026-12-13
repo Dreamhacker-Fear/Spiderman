@@ -3398,7 +3398,6 @@ local function startWalker()
 		local seatConn
 		seatConn = hum.Seated:Connect(function(active)
 			if active then
-				if seatConn then seatConn:Disconnect(); seatConn = nil end
 				if Controller == result then
 					Spider.detach()
 					Controller = nil
