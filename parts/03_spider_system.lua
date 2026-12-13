@@ -2948,10 +2948,16 @@
 			end
 		end
 
-		-- wall run: use the controller's wall-walk contact/gravity, with sprint input.
-		-- This adds the dedicated loop and a small speed boost without fighting surface gravity.
+		-- wall run: only stay active while the controller is actually supported by a vertical wall.
+		-- Checking the contact normal prevents a stale wall-gravity frame on floors/other surfaces
+		-- from leaving the wall-run pose active and making movement feel locked.
 		do
-			local verticalWall = math.abs(c.GravityUp.Y) < 0.6
+			local up = c.GravityUp or UP
+			if up.Magnitude < 0.5 then up = UP end
+			up = up.Unit
+			local contact = workspace:Raycast(c.HRP.Position, -up * 7, rayParams(c))
+			local verticalWall = math.abs(up.Y) < 0.6
+				and contact ~= nil and math.abs(contact.Normal.Y) < 0.6
 			local moving = c.Controls:GetMoveVector().Magnitude > 0.12
 			local running = _G.SpiderCfg.wallRun ~= false and state == "none"
 				and c.StateTracker.State == "onRunning" and verticalWall
