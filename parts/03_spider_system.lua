@@ -430,6 +430,23 @@
 		return hrp.Position.Y - res.Position.Y - (c.Humanoid.HipHeight + hrp.Size.Y / 2)
 	end
 
+	-- Ground confirmation follows the controller's current gravity direction, so it
+	-- works on floors, walls and ceilings instead of assuming world-down is "ground".
+	local function isGrounded(c)
+		if not c or not c.HRP or not c.HRP.Parent then return false end
+		if c.StateTracker and c.StateTracker.State == "onRunning" then return true end
+		local up = (Spider.curUp or c.GravityUp or UP)
+		if up.Magnitude < 0.5 then up = UP end
+		up = up.Unit
+		local reach = c.Humanoid.HipHeight + c.HRP.Size.Y * 0.5 + 3.5
+		local hit = workspace:Raycast(c.HRP.Position, -up * reach, rayParams(c))
+		if not hit or not hit.Instance or hit.Instance == workspace.Terrain and hit.Normal:Dot(up) < 0.45 then
+			return false
+		end
+		if hit.Normal:Dot(up) < 0.45 then return false end
+		return c.HRP.AssemblyLinearVelocity:Dot(up) < 6
+	end
+
 	-- is something in the way of the arc (other than the landing spot itself)?
 	local function blocked(c, p0, v0, gEff, T, target)
 		local params = rayParams(c)
@@ -2963,7 +2980,7 @@
 			local hv = c.HRP.AssemblyLinearVelocity
 			if state == "none" and _G.SpiderCfg.dive ~= false and not Spider.perchLock and not Spider.flipStart
 				and tick() > (Spider.noAutoDiveUntil or 0)
-				and c.StateTracker.State == "onFreeFall" and hv.Y < -35 then
+				and not isGrounded(c) and hv.Y < -35 then
 				DIVE.fallT = DIVE.fallT + dt
 				local h, g = heightAboveGround(c), workspace.Gravity
 				local tLeft = (hv.Y + math.sqrt(hv.Y * hv.Y + 2 * g * math.max(h, 0))) / g -- seconds to the ground
@@ -3113,7 +3130,7 @@
 			local age = tick() - leapStart
 			local left = plan.T - age
 			-- something solid under you? (the controller reports "onRunning" on any surface)
-			local touching = c.StateTracker.State == "onRunning"
+			local touching = isGrounded(c)
 			-- landed early (short leaps often touch down before the planned flight time is over): end it now
 			if not touching then Spider.leapAirborne = true end
 			local vup = hrp.AssemblyLinearVelocity:Dot(Spider.curUp or UP) -- positive = still rising
@@ -3259,7 +3276,7 @@
 
 		-- safety net: standing on something with no flight state running = no flight pose
 		if state == "none" then
-			if c.StateTracker.State == "onRunning" then
+			if isGrounded(c) then
 				Spider.groundT = Spider.groundT or tick()
 			else
 				Spider.groundT = nil
