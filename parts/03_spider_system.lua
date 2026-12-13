@@ -165,7 +165,7 @@
 
 	-- highest first: only ONE of these is ever playing
 	local POSE_ORDER = { "wallFlip", "swing", "preLand", "landIdle", "glide", "air", "jump",
-		"wallCharge", "charge", "perch", "wallRun", "wallIdle", "ceilingIdle" }
+		"wallCharge", "charge", "perch", "wallIdle", "ceilingIdle" }
 	function Spider.resolvePose()
 		local pick
 		for _, name in ipairs(POSE_ORDER) do
@@ -1335,7 +1335,6 @@
 			loadInto(animator, "charge", ANIM_IDS.charge, true, session)
 			loadInto(animator, "wallCharge", ANIM_IDS.wallCharge, true, session)
 			loadInto(animator, "wallIdle", ANIM_IDS.wallIdle, true, session)
-			loadInto(animator, "wallRun", ANIM_IDS.wallRun, true, session)
 			loadInto(animator, "preLand", ANIM_IDS.preLand, false, session)
 			loadInto(animator, "landIdle", ANIM_IDS.wallIdle, true, session)
 			loadInto(animator, "air", ANIM_IDS.air, true, session)
@@ -2150,11 +2149,9 @@
 					local showDive, showSprint = cfg.diveBtn ~= false, cfg.sprintBtn ~= false
 					diveB.Visible, diveL.Visible, sprintB.Visible, sprintL.Visible = showDive, showDive, showSprint, showSprint
 					local sOn = Spider.sprintOn or Spider.sprintHeld
-					-- The existing mobile sprint toggle also drives wall running; show the active mode.
-					sprintL.Text = Spider.wallRunning and "WALL RUN" or "SPRINT"
+					sprintL.Text = "SPRINT"
 					sprintB.ImageRectOffset = sOn and PRESSED or NORMAL
-					sprintB.ImageColor3 = Spider.wallRunning and Color3.fromRGB(110, 205, 255)
-						or (sOn and Color3.fromRGB(255, 190, 110) or Color3.new(1, 1, 1))
+					sprintB.ImageColor3 = sOn and Color3.fromRGB(255, 190, 110) or Color3.new(1, 1, 1)
 					diveB.ImageRectOffset = (Spider.diveHeld or state == "diving") and PRESSED or NORMAL
 					diveB.ImageTransparency = 0
 					task.wait(0.1)
@@ -2945,30 +2942,6 @@
 				hum.WalkSpeed = Spider.baseWalk or 16
 				Spider.sprintApplied = false
 				_G.SpiderAnimCap = nil
-			end
-		end
-
-		-- wall run: only stay active while the controller is actually supported by a vertical wall.
-		-- Checking the contact normal prevents a stale wall-gravity frame on floors/other surfaces
-		-- from leaving the wall-run pose active and making movement feel locked.
-		do
-			local up = c.GravityUp or UP
-			if up.Magnitude < 0.5 then up = UP end
-			up = up.Unit
-			local contact = workspace:Raycast(c.HRP.Position, -up * 7, rayParams(c))
-			local verticalWall = math.abs(up.Y) < 0.6
-				and contact ~= nil and math.abs(contact.Normal.Y) < 0.6
-			local moving = c.Controls:GetMoveVector().Magnitude > 0.12
-			local running = _G.SpiderCfg.wallRun ~= false and state == "none"
-				and c.StateTracker.State == "onRunning" and verticalWall
-				and moving and (Spider.sprintOn or Spider.sprintHeld)
-			Spider.wallRunning = running
-			if running then
-				Spider.wanted.wallRun = 1
-				local target = math.max(_G.SpiderCfg.sprintSpeed or 34, 40)
-				if c.Humanoid.WalkSpeed < target then c.Humanoid.WalkSpeed = target end
-			else
-				Spider.wanted.wallRun = nil
 			end
 		end
 
