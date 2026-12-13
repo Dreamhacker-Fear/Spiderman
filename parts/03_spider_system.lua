@@ -2150,8 +2150,11 @@
 					local showDive, showSprint = cfg.diveBtn ~= false, cfg.sprintBtn ~= false
 					diveB.Visible, diveL.Visible, sprintB.Visible, sprintL.Visible = showDive, showDive, showSprint, showSprint
 					local sOn = Spider.sprintOn or Spider.sprintHeld
+					-- The existing mobile sprint toggle also drives wall running; show the active mode.
+					sprintL.Text = Spider.wallRunning and "WALL RUN" or "SPRINT"
 					sprintB.ImageRectOffset = sOn and PRESSED or NORMAL
-					sprintB.ImageColor3 = sOn and Color3.fromRGB(255, 190, 110) or Color3.new(1, 1, 1)
+					sprintB.ImageColor3 = Spider.wallRunning and Color3.fromRGB(110, 205, 255)
+						or (sOn and Color3.fromRGB(255, 190, 110) or Color3.new(1, 1, 1))
 					diveB.ImageRectOffset = (Spider.diveHeld or state == "diving") and PRESSED or NORMAL
 					diveB.ImageTransparency = 0
 					task.wait(0.1)
