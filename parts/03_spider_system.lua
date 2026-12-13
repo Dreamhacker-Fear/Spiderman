@@ -172,7 +172,7 @@
 			if Spider.wanted[name] and tracks[name] then pick = name break end
 		end
 		if not pick and tracks.preLand and tick() < (Spider.linger or 0) then pick = "preLand" end
-		local fade = tick() < (Spider.fadeUntil or 0) and 0.07 or 0.2 -- quick handoff right after a dive -> swing
+		local fade = _G.SpiderCfg.animBlend == false and 0.04 or (tick() < (Spider.fadeUntil or 0) and 0.06 or 0.16) -- smooth short crossfades
 		for name, t in pairs(tracks) do
 			if name ~= pick and t.IsPlaying and table.find(POSE_ORDER, name) then t:Stop(fade) end
 		end
@@ -1685,7 +1685,7 @@
 				beam(side[i - 1], side[i], 0.06, 0.5)
 			end
 			-- splat on the surface (spokes + an inner ring)
-			local hasSplat = normal ~= nil and normal.Magnitude > 0.1
+			local hasSplat = _G.SpiderCfg.webImpact ~= false and normal ~= nil and normal.Magnitude > 0.1
 			local n = hasSplat and normal.Unit or UP
 			local t1 = n:Cross(Vector3.new(0, 1, 0))
 			if t1.Magnitude < 0.1 then t1 = n:Cross(Vector3.new(1, 0, 0)) end
@@ -1719,7 +1719,7 @@
 				local len = line.Magnitude
 				if len < 0.5 then return end
 				local frame = CFrame.lookAt(from, to)
-				local amp = 2.4 * math.exp(-age * 7) * (1 - k) -- loose right after the shot, taut a moment later
+				local amp = (_G.SpiderCfg.animatedWebLines ~= false and 2.4 or 0) * math.exp(-age * 7) * (1 - k) -- animated web-line wave toggle
 				local turns = math.clamp(len / 16, 1, 4)
 				for i = 0, N do
 					local p = i / N
@@ -1728,7 +1728,7 @@
 					local base = from + line * p
 					local off = (frame.RightVector * math.sin(ph) + frame.UpVector * math.cos(ph)) * (amp * env)
 					main[i].WorldPosition = base + off
-					side[i].WorldPosition = base + off + frame.UpVector * (math.sin(p * math.pi * 3 + age * 14) * 0.1 * env)
+					side[i].WorldPosition = base + off + frame.UpVector * (_G.SpiderCfg.animatedWebLines ~= false and math.sin(p * math.pi * 3 + age * 14) * 0.1 * env or 0)
 				end
 				local sp = hasSplat and math.clamp((age - 0.07) / 0.1, 0, 1) * (1 - k) or 0
 				local R = 1.7 * sp
@@ -1986,7 +1986,14 @@
 					if n.Magnitude > 0.01 then
 						n = n.Unit
 						local into = v:Dot(n)
-						if into < 0 then v = v - n * into * 0.9 + n * math.min(10, -into * 0.2) end
+						if into < 0 then
+							v = v - n * into * 0.9 + n * math.min(10, -into * 0.2)
+							if _G.SpiderCfg.cornerSwing ~= false then
+								local tangent = Vector3.new(-n.Z, 0, n.X)
+								if tangent:Dot(flatNow) < 0 then tangent = -tangent end
+								v = v + tangent * math.min(12, -into * 0.16) -- guide the arc around the edge
+							end
+						end
 					end
 				end
 			end
@@ -2425,7 +2432,7 @@
 	-- leaving a dive: glide if there is room, otherwise keep flying on your momentum
 	function Spider.pullOut(c)
 		pcall(function() Spider.vfx.pullout(c, 0.6, heightAboveGround(c) < 26) end)
-		if heightAboveGround(c) >= 14 then
+		if _G.SpiderCfg.diveRecovery ~= false and heightAboveGround(c) >= 14 then
 			startGlide(c)
 			return
 		end
@@ -2793,6 +2800,7 @@
 
 	function Spider.step(dt)
 		local c = Controller
+		_G.SpiderMode = state
 		if not c or c.Destroyed then return end
 		dt = dt or 0.016
 		-- landIdle is re-requested every frame it is needed (plus a short hold after touchdown)
@@ -2854,6 +2862,13 @@
 			Spider.flipStart, Spider.flipNormal, Spider.airPose = tick(), tap.normal, true
 			Spider.flipDone = tick() + FLIP_TIME
 			Spider.wallFlipFall, Spider.flipFallH = true, nil
+			-- Begin the backflip animation on the same frame as the wall push-off.
+			local earlyFlip = tracks.wallFlip
+			if earlyFlip then
+				local rate = earlyFlip.Length > 0 and math.clamp(earlyFlip.Length / FLIP_TIME, 0.3, 3) or 1
+				Spider.wanted.wallFlip = rate
+				pcall(function() earlyFlip:Play(0.025, 1, rate) end)
+			end
 			c.GravityUp = UP
 			slipFall, slipFallStart = true, tick()
 			c.HRP.AssemblyLinearVelocity = tap.normal * 55 + UP * 50
@@ -2973,8 +2988,8 @@
 			local idle = (onCeiling or onWall) and not jumping and not _G.SpiderEmoting and c.Controls:GetMoveVector().Magnitude < 0.1
 			if idle then idleSince = idleSince or tick() else idleSince = nil end
 			local afk = idle and tick() - idleSince >= IDLE_DELAY
-			if afk and onCeiling then play("ceilingIdle") else stop("ceilingIdle") end
-			if afk and onWall then play("wallIdle") else stop("wallIdle") end
+			if afk and onCeiling and _G.SpiderCfg.ceilingIdle ~= false then play("ceilingIdle") else stop("ceilingIdle") end
+			if afk and onWall and _G.SpiderCfg.wallIdle ~= false then play("wallIdle") else stop("wallIdle") end
 			flipTarget = afk and onCeiling and _G.SpiderCfg.flip
 
 			-- perch: standing still on a pole tip, railing or ledge
