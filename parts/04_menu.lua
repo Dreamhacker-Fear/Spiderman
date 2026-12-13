@@ -95,7 +95,6 @@ do
 	local ceilingIdleBtn = row(ex, 140)
 	local hudBtn = row(ex, 168)
 	local blendBtn = row(ex, 196)
-	local wallRunBtn = row(ex, 224)
 
 	-- tab: sense (spidersense ESP)
 	local sn = tabFrames.sense
@@ -165,7 +164,6 @@ do
 		setRow(impactBtn, "web surface impacts", "webImpact"); setRow(webLineBtn, "animated web lines", "animatedWebLines")
 		setRow(wallIdleBtn, "wall idle", "wallIdle"); setRow(ceilingIdleBtn, "ceiling idle", "ceilingIdle")
 		setRow(hudBtn, "spider-man HUD", "spiderHud"); setRow(blendBtn, "animation blending", "animBlend")
-		setRow(wallRunBtn, "wall run", "wallRun")
 		pcall(function() writefile("spiderman_cfg.json", game:GetService("HttpService"):JSONEncode(cfg)) end)
 	end
 	local function lift(step)
@@ -320,7 +318,6 @@ do
 	ceilingIdleBtn.Activated:Connect(function() toggleExtra("ceilingIdle") end)
 	hudBtn.Activated:Connect(function() toggleExtra("spiderHud"); if _G.SpiderHudSet then _G.SpiderHudSet(cfg.spiderHud) end end)
 	blendBtn.Activated:Connect(function() toggleExtra("animBlend") end)
-	wallRunBtn.Activated:Connect(function() toggleExtra("wallRun") end)
 	airBtn.Activated:Connect(function() cfg.airswing = not cfg.airswing draw() end)
 	zipBtn.Activated:Connect(function() cfg.doubleTapZip = not cfg.doubleTapZip draw() end)
 	swingBtn.Activated:Connect(function() cfg.webSwing = not cfg.webSwing draw() end)
