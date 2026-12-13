@@ -1,4 +1,4 @@
-	local SHORT_LAND_DIST = 60 -- leaps that cover less than this (studs) cut the landing pose dead on touchdown
+	local SHORT_LAND_DIST = 25 -- leaps that cover less than this (studs) cut the landing pose dead on touchdown
 	local SHORT_DROP = 35      -- falls (swing / flip / glide-fold) shorter than this (studs) cut it too
 	local SHORT_TILT = 0       -- body tilt on short leaps (0 = none, 1 = full tilt like a long leap)
 	local HOLD_MIN = 0.35      -- shorter than this = normal hop
@@ -434,16 +434,15 @@
 	-- works on floors, walls and ceilings instead of assuming world-down is "ground".
 	local function isGrounded(c)
 		if not c or not c.HRP or not c.HRP.Parent then return false end
-		if c.StateTracker and c.StateTracker.State == "onRunning" then return true end
-		local up = (Spider.curUp or c.GravityUp or UP)
-		if up.Magnitude < 0.5 then up = UP end
+		-- Do not trust onRunning alone: the custom controller can briefly report it
+		-- while the character is still airborne. Confirm an actual nearby surface.
+		local up = c.GravityUp or Spider.curUp or UP
+		if not up or up.Magnitude < 0.5 then up = UP end
 		up = up.Unit
-		local reach = c.Humanoid.HipHeight + c.HRP.Size.Y * 0.5 + 3.5
+		local reach = c.Humanoid.HipHeight + c.HRP.Size.Y * 0.5 + 5
 		local hit = workspace:Raycast(c.HRP.Position, -up * reach, rayParams(c))
-		if not hit or not hit.Instance or hit.Instance == workspace.Terrain and hit.Normal:Dot(up) < 0.45 then
-			return false
-		end
-		if hit.Normal:Dot(up) < 0.45 then return false end
+		if not hit or not hit.Instance or hit.Normal:Dot(up) < 0.45 then return false end
+		-- Only count contact as landing when vertical motion along gravity-up is small.
 		return c.HRP.AssemblyLinearVelocity:Dot(up) < 6
 	end
 
